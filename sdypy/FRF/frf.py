@@ -19,7 +19,7 @@ _WGH_TYPES = ['linear', 'exponential']
 _WINDOWS = ['none', 'force', 'exponential', 'hann', 'hamming', 'bartlett', 'blackman', 'kaiser']
 
 _DIRECTIONS = ['scalar', '+x', '+y', '+z', '-x', '-y', '-z']
-_DIRECTIONS_NR = [0, 1, 2, 3, -1, -2 - 3]
+_DIRECTIONS_NR = [0, 1, 2, 3, -1, -2, -3]
 
 
 

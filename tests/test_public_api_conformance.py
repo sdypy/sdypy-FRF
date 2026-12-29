@@ -60,6 +60,14 @@ def test_leaked_names_not_in_all():
         assert name not in FRF.__all__, f"{name!r} must not appear in sdypy.FRF.__all__"
 
 
+def test_direction_dict_includes_all_signed_axes():
+    assert FRF.direction_dict() == {
+        'scalar': 0,
+        '+x': 1, '+y': 2, '+z': 3,
+        '-x': -1, '-y': -2, '-z': -3,
+    }
+
+
 def test_frf_class_is_frf_module_class():
     assert FRF.FRF is frf.FRF
 
