@@ -62,9 +62,9 @@ def test_leaked_names_not_in_all():
 
 def test_direction_dict_includes_all_signed_axes():
     assert FRF.direction_dict() == {
-        "scalar": 0,
-        "+x": 1, "+y": 2, "+z": 3,
-        "-x": -1, "-y": -2, "-z": -3,
+        'scalar': 0,
+        '+x': 1, '+y': 2, '+z': 3,
+        '-x': -1, '-y': -2, '-z': -3,
     }
 
 
