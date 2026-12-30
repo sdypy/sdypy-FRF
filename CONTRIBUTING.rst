@@ -16,14 +16,14 @@ easier to review and less likely to need major re-work or even be rejected.
 The workflow that developers typically use to fix a bug or add enhancements
 is as follows.
 
-* Fork the ``sdypy_template_project`` repo into your account.
+* Fork the ``sdypy-FRF`` repo into your account.
 
 * Obtain the source by cloning it onto your development machine.
 
   .. code-block:: console
 
-      $ git clone ttps://github.com/sdypy/sdypy_template_project.git
-      $ cd sdypy_template_project
+      $ git clone https://github.com/sdypy/sdypy-FRF.git
+      $ cd sdypy-FRF
 
 * Create a branch for local development:
 
@@ -42,6 +42,12 @@ is as follows.
   * Update an existing unit test or create a new unit test module to verify
     the change works as expected.
 
+  * Install the package with its development extras.
+
+    .. code-block:: console
+
+        $ uv venv && uv pip install -e ".[dev]"
+
   * Run the test suite.
 
     .. code-block:: console
@@ -49,16 +55,14 @@ is as follows.
         $ pytest
 
 
-* The docs should be updated for anything but trivial bug fixes. 
+* The docs should be updated for anything but trivial bug fixes. Check that they build
+  (`pandoc <https://pandoc.org>`_ is required for the showcase notebook):
 
+  .. code-block:: console
 
-Perform docs check.
-
-    .. code-block:: console
-
-        $ cd docs
-        $ make clean
-        $ make html
+      $ cd docs
+      $ make clean
+      $ make html
 
 
 * Commit and push changes to your fork.
@@ -70,7 +74,7 @@ Perform docs check.
       $ git push origin name-of-your-bugfix-or-feature
 
   A pull request should preferably only have one commit upon the current
-  master HEAD, (via rebases and squash).
+  ``main`` HEAD (via rebases and squash).
 
 * Submit a pull request through the service website (e.g. Github, Gitlab).
 

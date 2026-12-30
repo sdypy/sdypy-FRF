@@ -1,14 +1,15 @@
-Welcome to ``SDyPy-FRF`` documentation!
-=======================================
+sdypy-FRF documentation
+=======================
 
-This is the documentation for the ``SDyPy-FRF`` package, part of ``SDyPy`` framework_. Check out the project on GitHub_.
-The package contains the code of the former ``pyFRF`` package.
+``sdypy-FRF`` estimates frequency response functions (FRFs) from excitation and response signals, as used in
+structural dynamics. It is part of the SDyPy framework_ and contains the code of the former ``pyFRF`` package.
+The source is on GitHub_.
 
-To use the package, install the ``sdypy`` package:
+Install the package on its own, or the whole framework with ``pip install sdypy``:
 
-.. code:: bash
+.. code:: console
 
-   pip install sdypy
+   $ pip install sdypy-FRF
 
 The ``FRF`` module is imported as follows:
 
@@ -16,7 +17,7 @@ The ``FRF`` module is imported as follows:
 
    from sdypy import FRF
 
-Check out the :doc:`tutorial <tutorial>` section for further information.
+Start with the :doc:`tutorial <tutorial>`, or see complete examples in the :doc:`showcase <Showcase>`.
 
 .. toctree::
    :maxdepth: 2
@@ -28,4 +29,4 @@ Check out the :doc:`tutorial <tutorial>` section for further information.
 
 
 .. _GitHub: https://github.com/sdypy/sdypy-FRF
-.. _framework: https://github.com/sdypy
+.. _framework: https://github.com/sdypy/sdypy

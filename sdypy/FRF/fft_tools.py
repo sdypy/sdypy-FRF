@@ -1,6 +1,5 @@
 """
-Tools to work wit fft data (this file is part of the pyFRF package);
-especially, frequency response functions
+Tools to work with FFT data, especially frequency response functions.
 
 """
 
@@ -29,8 +28,8 @@ def multiply(ffts, m):
 def frequency_integration(ffts, omega, order=1):
     """Integrates ffts (one or many) in the frequency domain.
 
-    :param ffts: [rad/s] : angular frequency vector
-    :param omega: angular frequency
+    :param ffts: array of fft data
+    :param omega: [rad/s] angular frequency vector
     :param order: order of integration
     :return: integrated array of fft data
     """
@@ -38,12 +37,12 @@ def frequency_integration(ffts, omega, order=1):
 
 
 def frequency_derivation(ffts, omega, order=1):
-    """Derivates ffts (one or many) in the frequency domain.
+    """Differentiates ffts (one or many) in the frequency domain.
 
     :param ffts: array of fft data
     :param omega: [rad/s] angular frequency vector
-    :param order: order of derivation
-    :return: derivated array of fft data
+    :param order: order of differentiation
+    :return: differentiated array of fft data
     """
     with np.errstate(invalid='ignore'):    
         return multiply(ffts, np.power(1.j * omega, order))
@@ -125,7 +124,7 @@ def correct_time_delay(fft, w, time_delay):
 
     :param fft: fft array
     :param w: angular frequency [rad/s]
-    :param time_delay: time dalay in seconds
+    :param time_delay: time delay in seconds
     :return: corrected fft array
     """
     return fft / (np.exp(1j * w * time_delay))
@@ -147,7 +146,7 @@ def PSD(x, dt=1):
 
 def fft_adjusted_lower_limit(x, lim, nr):
     """
-    Compute the fft of complex matrix x with adjusted summation limits:
+    Compute the fft of complex matrix x with adjusted summation limits::
 
         y(j) = sum[k=-n-1, -n-2, ... , -low_lim-1, low_lim, low_lim+1, ... n-2,
                    n-1] x[k] * exp(-sqrt(-1)*j*k* 2*pi/n),
@@ -157,7 +156,7 @@ def fft_adjusted_lower_limit(x, lim, nr):
     :param lim: lower limit index of the array x.
     :param nr: number of points of interest
     :return: Fourier transformed two-sided array x with adjusted lower limit.
-             Retruns [0, -1, -2, ..., -nr+1] and [0, 1, 2, ... , nr-1] values.
+             Returns [0, -1, -2, ..., -nr+1] and [0, 1, 2, ... , nr-1] values.
 
     """
     nf = 2 * (len(x) - lim) - 1
@@ -188,7 +187,7 @@ def check_fft_for_speed(data_length, exception_if_prime_above=20):
 
         See: http://stackoverflow.com/questions/23287/largest-prime-factor-of-a-number/412942#412942
 
-        :param n: lenght
+        :param n: length
         :return: array of prime numbers
         """
         factors = []
@@ -210,7 +209,7 @@ def check_fft_for_speed(data_length, exception_if_prime_above=20):
 
 def irfft_adjusted_lower_limit(x, low_lim, indices):
     """
-    Compute the ifft of real matrix x with adjusted summation limits:
+    Compute the ifft of real matrix x with adjusted summation limits::
 
         y(j) = sum[k=-n-2, ... , -low_lim-1, low_lim, low_lim+1, ... n-2,
                    n-1] x[k] * exp(sqrt(-1)*j*k* 2*pi/n),
@@ -220,7 +219,7 @@ def irfft_adjusted_lower_limit(x, low_lim, indices):
     :param low_lim: lower limit index of the array x.
     :param indices: list of indices of interest
     :return: Fourier transformed two-sided array x with adjusted lower limit.
-             Retruns values.
+             Returns values.
     """
 
     nf = 2 * (x.shape[1] - 1)

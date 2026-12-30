@@ -1,84 +1,100 @@
+|pytest| |PyPI|
+
 sdypy-FRF
 =========
 
-Frequency response function as used in structural dynamics.
------------------------------------------------------------
+Frequency response functions as used in structural dynamics.
 
-The ``sdypy-FRF`` is a namespace project of the ``sdypy`` framework and holds the
-frequency response function code that was developed as the
-`pyFRF <https://github.com/ladisk/pyFRF>`_ package.
+``sdypy-FRF`` estimates frequency response functions (FRFs) from measured excitation and response signals. It is part
+of the `SDyPy <https://github.com/sdypy/sdypy>`_ framework and holds the code that was developed as the
+`pyFRF <https://github.com/ladisk/pyFRF>`_ package; pyFRF is now a thin port of this package.
 
-Use the ``sdypy`` package to access the functionality through its namespace (see example below).
+Features:
 
-Other functionalities of the ``sdypy`` framework include:
+- FRF estimators H1 and H2 (single and multiple inputs), Hv and ODS (single input), and coherence,
+- FRFs as receptance, mobility or accelerance,
+- averaging over segments of a signal and over repeated measurements, which can be added one by one,
+- windows for impact testing (force, exponential) and for random excitation (Hann, Hamming, ...),
+- overflow and double-impact detection,
+- NumPy arrays or `SEP 5 <https://github.com/sdypy/sdypy/blob/main/docs/seps/sep-0005.rst>`_ timeseries as input.
 
-- `sdypy-EMA <https://github.com/sdypy/sdypy-EMA>`_: Experimental Modal Analysis
-- `sdypy-io <https://github.com/sdypy/sdypy-io>`_: Input/Output operations (LVM files, UFF files)
-- `sdypy-excitation <https://github.com/sdypy/sdypy-excitation>`_: Excitation signals as used in structural dynamics and vibration fatigue
+Installation
+------------
 
+.. code:: console
 
-For more information check out the `showcase notebook <https://github.com/sdypy/sdypy-FRF/blob/main/examples/Showcase.ipynb>`_ and see documentation_.
+    $ pip install sdypy-FRF
 
-Basic ``sdypy-FRF`` usage:
---------------------------
+The package is also installed with the whole framework (``pip install sdypy``). Python 3.13 or newer is required.
 
-Import the module:
-~~~~~~~~~~~~~~~~~~~
+Basic usage
+-----------
+
+The example simulates a mass-spring-damper system excited by a random force and estimates its FRF:
 
 .. code:: python
 
+    import numpy as np
+    from scipy import signal
     from sdypy import FRF
 
-Make an instance of ``FRF`` class:
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    # simulated measurement: force [N] and acceleration [m/s^2]
+    sampling_freq = 1000  # Hz, must be an int
+    time = np.arange(20 * sampling_freq) / sampling_freq
+    force = np.random.default_rng(0).normal(size=len(time))
+    m, c, k = 1., 20., 4e5  # natural frequency: approx. 100 Hz
+    _, acceleration, _ = signal.lsim(([1, 0, 0], [m, c, k]), force, time)
 
-.. code:: python
-
+    # estimate the FRF, averaging over segments of 2000 samples
     a = FRF.FRF(
         sampling_freq,
-        exc=None,
-        resp=None,
-        exc_type='f', resp_type='a',
-        window='none',
-        weighting='linear',
-        fft_len=None,
-        nperseg=None,
-        noverlap=None,
-        archive_time_data=False,
-        frf_estimator='H1',
-        copy=True
+        exc=force,
+        resp=acceleration,
+        exc_type='f',
+        resp_type='a',
+        window='hann',
+        nperseg=2000,
+        fft_len=2000,
     )
 
-Adding data:
-~~~~~~~~~~~~
-We can add the excitation and response data at the beginning through ``exc`` and ``resp`` arguments, otherwise, the excitation and response 
-data can be added later via ``add_data()`` method:
+    freq = a.get_f_axis()
+    H1 = a.get_FRF(frf_estimator='H1', frf_form='accelerance')  # shape: (resp_dofs, exc_dofs, frequencies)
+    coherence = a.get_coherence()                               # shape: (resp_dofs, frequencies)
+
+Measurements can also be added one by one; ``fft_len`` is then required when the object is created. Here
+``measurements`` stands for your own pairs of excitation and response arrays:
 
 .. code:: python
 
-    a.add_data(exc, resp)
+    a = FRF.FRF(sampling_freq, fft_len=2000, window=('force:0.1', 'exponential:0.01'))
 
-Computing FRF:
-~~~~~~~~~~~~~~
-The preferable way to get the frequency response functions is via ``get_FRF()`` method:
+    for exc, resp in measurements:
+        if a.is_data_ok(exc, resp):  # no overflow or double impact
+            a.add_data(exc, resp)
 
-.. code:: python
+    receptance = a.get_FRF()  # H1 receptance by default
 
-    frf = a.get_FRF(frf_estimator="default", frf_form="receptance")
+Documentation
+-------------
 
-We can also directly get the requested FRF via other methods: ``get_H1()``, ``get_H2()``, ``get_Hv()`` and, ``get_ods_frf()``:
+- `Tutorial <https://github.com/sdypy/sdypy-FRF/blob/main/docs/source/tutorial.rst>`_: all arguments and methods explained,
+- `Showcase notebook <https://github.com/sdypy/sdypy-FRF/blob/main/examples/Showcase.ipynb>`_: synthetic, impact-test and MIMO examples,
+- `pyFRF documentation <https://pyfrf.readthedocs.io/en/latest/>`_: the hosted documentation of the port.
 
-.. code:: python
+Related packages
+----------------
 
-    H1 = a.get_H1()
-    H2 = a.get_H2()
-    Hv = a.get_Hv()
-    ods_frf = a.get_ods_frf()
+- `sdypy-EMA <https://github.com/sdypy/sdypy-EMA>`_: experimental and operational modal analysis
+- `sdypy-io <https://github.com/sdypy/sdypy-io>`_: input/output in structural dynamics (UFF and LVM files)
+- `sdypy-excitation <https://github.com/sdypy/sdypy-excitation>`_: excitation signals as used in structural dynamics and vibration fatigue
 
-.. _documentation: https://pyfrf.readthedocs.io/en/latest/
+Contributing and citing
+-----------------------
 
-|pytest|
+Contributions are welcome, see the `contributing guide <https://github.com/sdypy/sdypy-FRF/blob/main/CONTRIBUTING.rst>`_.
+To cite the package, use the metadata in `CITATION.cff <https://github.com/sdypy/sdypy-FRF/blob/main/CITATION.cff>`_.
 
 .. |pytest| image:: https://github.com/sdypy/sdypy-FRF/actions/workflows/python-package.yml/badge.svg
     :target: https://github.com/sdypy/sdypy-FRF/actions
-
+.. |PyPI| image:: https://img.shields.io/pypi/v/sdypy-FRF
+    :target: https://pypi.org/project/sdypy-FRF/

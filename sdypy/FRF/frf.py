@@ -24,6 +24,13 @@ _DIRECTIONS_NR = [0, 1, 2, 3, -1, -2, -3]
 
 
 def direction_dict():
+    """
+    Returns the mapping of direction names to numbers.
+
+    :return: ``'scalar'`` is 0, ``'+x'``, ``'+y'``, ``'+z'`` are 1, 2, 3 and
+        ``'-x'``, ``'-y'``, ``'-z'`` are -1, -2, -3.
+    :rtype: dict
+    """
     dir_dict = {a: b for a, b in zip(_DIRECTIONS, _DIRECTIONS_NR)}
     return dir_dict
 
@@ -59,11 +66,27 @@ class FRF:
                  frf_type=None,
                  **kwargs):
         """
-        Initiates the Data class:
+        Initiates the FRF class.
+
+        ``exc`` and ``resp`` can be arrays or SEP-005 compliant timeseries: a dict, or a list with
+        one dict per measurement. All items must share the same sampling frequency and quantity::
+
+            [
+                {
+                    'data': data,        # shape (T,) for one channel or (M, T) for M channels
+                    'fs': 1000,          # sampling frequency in Hz (int)
+                    'name': 'force',     # name of the timeseries
+                    'quantity': 'f',     # one of _EXC_TYPES (exc) or _RESP_TYPES (resp)
+                    'unit_str': 'N'      # unit
+                },
+                ...
+            ]
+
+        A list of N timeseries gives an array of shape (N, 1, T) or (N, M, T).
 
         :param sampling_freq: Sampling frequency of excitation and response signals.
             int - same sampling frequency for both excitation and response signals.
-            tuple, list - different sampling frequencies for excitation and reponse signals. 
+            tuple, list - different sampling frequencies for excitation and response signals. 
             First element represents excitation, second element represents response sampling frequency.
             If input data is SEP-005 compliant, this parameter should be None or equal to excitation timeseries sampling frequency.
         :type sampling_freq: int, tuple(int), list[int]
@@ -73,24 +96,6 @@ class FRF:
             3D (general shape, allows multiple inputs — MIMO, MISO): `(number_of_measurements, excitation_DOFs, time_series)`.
             2D (multiple measurements, single input): `(number_of_measurements, time_series)`.
             1D (single measurement, single input): `(time_series,)`.
-
-            SEP-005 compliant dict/list:
-            [
-                {
-                    'data': [...],      # time series data (1D or 2D). Shape can be:
-                                        # - (T,)               for single-channel data
-                                        # - (M, T)             for M-channel data
-                    'fs': 1000,         # sampling frequency in Hz
-                    'quantity': 'f'     # excitation type — one of _EXC_TYPES
-                },
-                ...
-            ]
-
-            All items must share the same sampling frequency and quantity type. The resulting shape will be:
-            - (N, 1, T) if each timeseries is 1D
-            - (N, M, T) if each timeseries is 2D with C channels
-
-            N is the number of measurements (length of the list).
         :type exc: ndarray, dict, list
 
         :param resp: Response array or SEP-005 compliant timeseries.
@@ -98,24 +103,6 @@ class FRF:
             3D (general shape, allows multiple outputs — MIMO, SIMO): `(number_of_measurements, response_DOFs, time_series)`.
             2D (multiple measurements, single output): `(number_of_measurements, time_series)`.
             1D (single measurement, single output): `(time_series,)`.
-
-            SEP-005 compliant dict/list:
-            [
-                {
-                    'data': [...],      # time series data (1D or 2D). Shape can be:
-                                        # - (T,)               for single-channel data
-                                        # - (M, T)             for M-channel data
-                    'fs': 1000,         # sampling frequency in Hz
-                    'quantity': 'a'     # response type — one of _RESP_TYPES
-                },
-                ...
-            ]
-
-            All items must share the same sampling frequency and quantity type. The resulting shape will be:
-            - (N, 1, T) if each timeseries is 1D
-            - (N, M, T) if each timeseries is 2D with C channels
-
-            N is the number of measurements (length of the list).
         :type resp: ndarray, dict, list
 
         :param exc_type: Excitation type, see _EXC_TYPES.
@@ -124,8 +111,8 @@ class FRF:
         :param resp_type: Response type, see _RESP_TYPES.
         :type resp_type: str
 
-        :param window: Scipy window used for cross power spectral desnity computation or 
-            excitation and reponse signals. see _WINDOWS.
+        :param window: Scipy window used for cross power spectral density computation or 
+            excitation and response signals. see _WINDOWS.
             str - used for csd. 
             tuple, list - first element is excitation signal window, second element is response signal window
         :type window: str, tuple(str), list[str]
@@ -134,7 +121,7 @@ class FRF:
             Use a positive value for a delayed response. Corrects the phase of all estimators.
         :type resp_delay: float
 
-        :param weighting: weighting type used for averaging with continous measurements - see _WGH_TYPES.
+        :param weighting: weighting type used for averaging with continuous measurements - see _WGH_TYPES.
             If exponential weighting is used, specify the number of averages - example: 'exponential:5'
         :type weighting: str
 
@@ -167,7 +154,7 @@ class FRF:
             every frequency line at once rather than in a Python loop.
         :type analytical_inverse: bool
 
-        :param frf_type: Deprecated since 1.5.0, use frf_estimator instead. If given,
+        :param frf_type: Deprecated since 0.3.0 (pyFRF 1.5.0), use frf_estimator instead. If given,
             it wins over frf_estimator and emits a DeprecationWarning.
         :type frf_type: str
         """
@@ -353,7 +340,7 @@ class FRF:
 
     @property
     def frf_type(self):
-        """Deprecated since 1.5.0, use frf_estimator instead."""
+        """Deprecated since 0.3.0 (pyFRF 1.5.0), use frf_estimator instead."""
         warnings.warn("frf_type is deprecated; use frf_estimator instead", DeprecationWarning, stacklevel=2)
         return self.frf_estimator
 
@@ -478,7 +465,7 @@ class FRF:
         :param resp: Response array.
         :param overflow_samples: Number of samples that need to be equal to max for overflow identification.
         :type overflow_samples: int
-        :param double_impact_limit: Ratio of freqency content of the double vs single hit.
+        :param double_impact_limit: Ratio of frequency content of the double vs single hit.
             Smaller number means more sensitivity
         :type double_impact_limit: float
         :param verbose: Prints overflow and double impact status. 0 or 1.
@@ -639,7 +626,7 @@ class FRF:
     # OK:
     def get_w_axis(self):
         """
-        Get angular freqency series.
+        Get angular frequency series.
 
         :return: Frequency ndarray in rad/s.
         :rtype: ndarray
@@ -932,7 +919,7 @@ class FRF:
         Literature:
             [1] Maia and Silva: Theoretical and Experimental Modal Analysis. Research Studies Press, 1997.
 
-        :return: H1 FRF estimator matrix (ndarray) of shape (response DOF, excitation DOF, freqency points).
+        :return: H1 FRF estimator matrix (ndarray) of shape (response DOF, excitation DOF, frequency points).
         :rtype: ndarray
         """
         with np.errstate(invalid='ignore'):
@@ -957,7 +944,7 @@ class FRF:
         Literature:
             [1] Maia and Silva: Theoretical and Experimental Modal Analysis. Research Studies Press, 1997.
 
-        :return: H2 FRF estimator matrix (ndarray) of shape (response DOF, excitation DOF, freqency points).
+        :return: H2 FRF estimator matrix (ndarray) of shape (response DOF, excitation DOF, frequency points).
         :rtype: ndarray
         """
         with np.errstate(invalid='ignore'):
@@ -1003,16 +990,16 @@ class FRF:
         
     def get_FRF(self, frf_estimator='default', frf_form='receptance', *, type=None, form=None):
         """
-        Returns the default FRF function set at init.
+        Returns the FRF for the chosen estimator and form.
 
         :param frf_estimator: Choose default (as set at init) or H1, H2, Hv or ODS.
         :type frf_estimator: str
         :param frf_form: Choose receptance, mobility, accelerance.
         :type frf_form: str
-        :param type: Deprecated since 1.5.0, use frf_estimator instead. If given,
+        :param type: Deprecated since 0.3.0 (pyFRF 1.5.0), use frf_estimator instead. If given,
             it wins over frf_estimator and emits a DeprecationWarning.
         :type type: str
-        :param form: Deprecated since 1.5.0, use frf_form instead. If given,
+        :param form: Deprecated since 0.3.0 (pyFRF 1.5.0), use frf_form instead. If given,
             it wins over frf_form and emits a DeprecationWarning.
         :type form: str
         :return: FRF estimator matrix (ndarray).
@@ -1056,7 +1043,7 @@ class FRF:
         """
         Get coherence.
 
-        :return: Coherence ndarray of shape (response DOF, freqency points).
+        :return: Coherence ndarray of shape (response DOF, frequency points).
         :rtype: ndarray
         """
         with np.errstate(invalid='ignore'):
@@ -1181,7 +1168,7 @@ class FRF:
         See: at the end of http://scholar.lib.vt.edu/ejournals/MODAL/ijaema_v7n2/trethewey/trethewey.pdf
         
         :param data: Excitation array.
-        :param limit: Ratio of freqency content of the double vs single hit - smaller number means more sensitivity.
+        :param limit: Ratio of frequency content of the double vs single hit - smaller number means more sensitivity.
         :param verbose: 0 or 1 - prints the ratio of the double PSD main lobe vse after lobe, 
             prints double impact status.
         :return: Double-hit status (True/False).

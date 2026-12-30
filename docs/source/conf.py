@@ -14,6 +14,7 @@
 #
 import os
 import sys
+from importlib.metadata import version as _package_version
 sys.path.insert(0, os.path.abspath('../..'))
 sys.setrecursionlimit(1500)
 
@@ -21,13 +22,13 @@ sys.setrecursionlimit(1500)
 # -- Project information -----------------------------------------------------
 
 project = 'sdypy-FRF'
-copyright = '2024, Janko Slavič, et al.'
+copyright = 'Janko Slavič, et al.'
 author = 'Janko Slavič, et al.'
 
 # The short X.Y version
-version = ''
+version = _package_version('sdypy-FRF')
 # The full version, including alpha/beta/rc tags
-release = '2023'
+release = version
 
 
 # -- General configuration ---------------------------------------------------
@@ -96,7 +97,7 @@ html_theme = 'pydata_sphinx_theme'
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
-html_static_path = ['_static']
+html_static_path = []
 
 # Custom sidebar templates, must be a dictionary that maps document names
 # to template names.
@@ -161,7 +162,7 @@ man_pages = [
 #  dir menu entry, description, category)
 texinfo_documents = [
     (master_doc, 'sdypy-FRF', 'sdypy-FRF Documentation',
-     author, 'sdypy-FRF', 'One line description of project.',
+     author, 'sdypy-FRF', 'Frequency response functions as used in structural dynamics.',
      'Miscellaneous'),
 ]
 
