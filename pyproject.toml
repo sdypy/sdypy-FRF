@@ -29,7 +29,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/sdypy/sdypy-FRF"
-Documentation = "https://pyfrf.readthedocs.io/en/latest/index.html"
+Documentation = "https://sdypy-frf.readthedocs.io/en/latest/"
 Source = "https://github.com/sdypy/sdypy-FRF"
 
 [project.optional-dependencies]

@@ -1,4 +1,4 @@
-|pytest| |PyPI|
+|pytest| |docs| |PyPI|
 
 sdypy-FRF
 =========
@@ -77,9 +77,12 @@ Measurements can also be added one by one; ``fft_len`` is then required when the
 Documentation
 -------------
 
-- `Tutorial <https://github.com/sdypy/sdypy-FRF/blob/main/docs/source/tutorial.rst>`_: all arguments and methods explained,
-- `Showcase notebook <https://github.com/sdypy/sdypy-FRF/blob/main/examples/Showcase.ipynb>`_: synthetic, impact-test and MIMO examples,
-- `pyFRF documentation <https://pyfrf.readthedocs.io/en/latest/>`_: the hosted documentation of the port.
+The documentation is at `sdypy-frf.readthedocs.io <https://sdypy-frf.readthedocs.io/en/latest/>`_:
+
+- `Tutorial <https://sdypy-frf.readthedocs.io/en/latest/tutorial.html>`_: all arguments and methods explained,
+- `Showcase <https://sdypy-frf.readthedocs.io/en/latest/Showcase.html>`_: synthetic, impact-test and MIMO examples
+  (`notebook <https://github.com/sdypy/sdypy-FRF/blob/main/examples/Showcase.ipynb>`_),
+- `Code documentation <https://sdypy-frf.readthedocs.io/en/latest/code_documentation.html>`_: reference of the public API.
 
 Related packages
 ----------------
@@ -96,5 +99,7 @@ To cite the package, use the metadata in `CITATION.cff <https://github.com/sdypy
 
 .. |pytest| image:: https://github.com/sdypy/sdypy-FRF/actions/workflows/python-package.yml/badge.svg
     :target: https://github.com/sdypy/sdypy-FRF/actions
+.. |docs| image:: https://readthedocs.org/projects/sdypy-frf/badge/?version=latest
+    :target: https://sdypy-frf.readthedocs.io/en/latest/
 .. |PyPI| image:: https://img.shields.io/pypi/v/sdypy-FRF
     :target: https://pypi.org/project/sdypy-FRF/
