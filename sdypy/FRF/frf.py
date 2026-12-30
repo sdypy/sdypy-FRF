@@ -131,6 +131,7 @@ class FRF:
         :type window: str, tuple(str), list[str]
 
         :param resp_delay: Response time delay (in seconds) with regards to the excitation.
+            Use a positive value for a delayed response. Corrects the phase of all estimators.
         :type resp_delay: float
 
         :param weighting: weighting type used for averaging with continous measurements - see _WGH_TYPES.
@@ -828,7 +829,8 @@ class FRF:
         """
         Operational deflection shape averaged estimator.
 
-        Numerical implementation of Equation (6) in [1].
+        Numerical implementation of Equation (6) in [1]: the magnitude is the square root of the
+        response auto-spectrum, the phase is that of the response relative to the excitation (as in H1).
 
         Literature:
             [1] Schwarz, Brian, and Mark Richardson. Measurements required for displaying
@@ -845,8 +847,8 @@ class FRF:
             raise Exception("Currently not implemented for MISO and MIMO systems.")
         else:  # SISO, SIMO
             for i in range(self.resp.shape[1]):
-                ods_frf[i,:,:] = np.sqrt(self._S_XX[i,0,:]) * self.S_XF[i,:,:] / np.abs(self.S_XF[i,:,:])
-        return ods_frf * self.frf_conversion
+                ods_frf[i,0,:] = np.sqrt(self._S_XX[i,0,:]) * self.S_FX[0,i,:] / np.abs(self.S_FX[0,i,:])
+        return (ods_frf * self.frf_conversion) / self._correct_time_delay()
     
 
     def get_resp_spectrum(self, amplitude_spectrum=True):
@@ -1234,12 +1236,13 @@ class FRF:
         
     def _correct_time_delay(self):
         """
-        Corrects the FRF with regards to the ``time_delay``.
+        Phase factor that a response delayed by ``resp_delay`` adds to the FRF;
+        the estimators are divided by it.
 
         :return: Time delay correction.
         :rtype: ndarray
         """
-        return (np.exp(1j * self.get_w_axis() * self.resp_delay))
+        return np.exp(-1j * self.get_w_axis() * self.resp_delay)
 
     def _matrix_inverse(self, matrix):
         """
