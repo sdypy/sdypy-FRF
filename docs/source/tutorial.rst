@@ -23,7 +23,7 @@ A mass-spring-damper system is excited by a random force; its FRF is estimated f
     from sdypy import FRF
 
     # simulated measurement: force [N] and acceleration [m/s^2]
-    sampling_freq = 1000  # Hz, must be an int
+    sampling_freq = 1000  # Hz
     time = np.arange(20 * sampling_freq) / sampling_freq
     force = np.random.default_rng(0).normal(size=len(time))
     m, c, k = 1., 20., 4e5  # natural frequency: approx. 100 Hz
@@ -63,12 +63,9 @@ These are all the arguments with their default values (only ``sampling_freq`` ha
 
 ``sampling_freq``
 ~~~~~~~~~~~~~~~~~
-Sampling frequency in Hz. An ``int`` applies to both the excitation and the response. If they were sampled at different
-frequencies, pass a tuple or list of two ``int`` values, ``(excitation, response)``; the signal with the higher sampling
+Sampling frequency in Hz. One number applies to both the excitation and the response. If they were sampled at different
+frequencies, pass a tuple or list of two numbers, ``(excitation, response)``; the signal with the higher sampling
 frequency is then downsampled to the lower one. Both signals must cover the same duration.
-
-.. note::
-    Other number types, such as ``float`` or ``numpy.int64``, raise an exception; convert them with ``int()``.
 
 ``exc`` and ``resp``
 ~~~~~~~~~~~~~~~~~~~~
@@ -188,7 +185,7 @@ Both signals must be given this way:
 
     a = FRF.FRF(sampling_freq=None, exc=exc, resp=resp)
 
-``data`` has the shape ``(time_series,)`` or ``(dofs, time_series)``. The sampling frequency (``fs``, an ``int``) and the types
+``data`` has the shape ``(time_series,)`` or ``(dofs, time_series)``. The sampling frequency (``fs``) and the types
 (``quantity``) are read from the timeseries, so leave ``exc_type`` and ``resp_type`` at their defaults. To check a list of
 timeseries, use ``FRF.assert_sep005()``.
 
@@ -203,12 +200,12 @@ It only checks the data and does not add it:
         a.add_data(exc, resp)
 
 - ``overflow_samples``: number of samples equal to the maximum that counts as overflow,
-- ``double_impact_limit``: ratio of the frequency content of the double and the single hit; a smaller value is more sensitive,
+- ``double_impact_limit``: ratio of the frequency content of the double and the single hit; a smaller value is more sensitive.
+  A suitable value depends on the pulse and the record length; print the ratio with ``verbose=1`` and adjust it,
 - ``verbose``: ``1`` prints what was found.
 
-.. note::
-    For 3D arrays the method expects equally many excitation and response DOFs. With one excitation and several responses only
-    the first response is checked; to check them all, call the method for each response separately.
+All measurements and DOFs are checked. The excitation and response arrays need the same number of dimensions, but can have
+different numbers of DOFs.
 
 Frequency and time axis
 -----------------------

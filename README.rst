@@ -39,7 +39,7 @@ The example simulates a mass-spring-damper system excited by a random force and 
     from sdypy import FRF
 
     # simulated measurement: force [N] and acceleration [m/s^2]
-    sampling_freq = 1000  # Hz, must be an int
+    sampling_freq = 1000  # Hz
     time = np.arange(20 * sampling_freq) / sampling_freq
     force = np.random.default_rng(0).normal(size=len(time))
     m, c, k = 1., 20., 4e5  # natural frequency: approx. 100 Hz

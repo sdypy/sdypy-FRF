@@ -6,6 +6,8 @@ Classes:
     class FRF:      Frequency response function.
 """
 
+from numbers import Real
+
 import numpy as np
 from sdypy_sep005.sep005 import assert_sep005
 import scipy
@@ -17,6 +19,7 @@ _FRF_TYPES = ['H1', 'H2', 'Hv', 'ODS']
 _FRF_FORM = ['accelerance', 'mobility', 'receptance']
 _WGH_TYPES = ['linear', 'exponential']
 _WINDOWS = ['none', 'force', 'exponential', 'hann', 'hamming', 'bartlett', 'blackman', 'kaiser']
+_WINDOWS_WITH_PARAMETER = {'force': 'force:0.1', 'exponential': 'exponential:0.1', 'kaiser': 'kaiser:5'}  # with examples
 
 _DIRECTIONS = ['scalar', '+x', '+y', '+z', '-x', '-y', '-z']
 _DIRECTIONS_NR = [0, 1, 2, 3, -1, -2, -3]
@@ -74,7 +77,7 @@ class FRF:
             [
                 {
                     'data': data,        # shape (T,) for one channel or (M, T) for M channels
-                    'fs': 1000,          # sampling frequency in Hz (int)
+                    'fs': 1000,          # sampling frequency in Hz
                     'name': 'force',     # name of the timeseries
                     'quantity': 'f',     # one of _EXC_TYPES (exc) or _RESP_TYPES (resp)
                     'unit_str': 'N'      # unit
@@ -85,11 +88,11 @@ class FRF:
         A list of N timeseries gives an array of shape (N, 1, T) or (N, M, T).
 
         :param sampling_freq: Sampling frequency of excitation and response signals.
-            int - same sampling frequency for both excitation and response signals.
+            number - same sampling frequency for both excitation and response signals.
             tuple, list - different sampling frequencies for excitation and response signals. 
             First element represents excitation, second element represents response sampling frequency.
             If input data is SEP-005 compliant, this parameter should be None or equal to excitation timeseries sampling frequency.
-        :type sampling_freq: int, tuple(int), list[int]
+        :type sampling_freq: int, float, tuple, list
 
         :param exc: Excitation array or SEP-005 compliant timeseries.
             A 3D, 2D or 1D ndarray, or a dict or list compliant with the SEP-005 standard:
@@ -193,7 +196,7 @@ class FRF:
                 if isinstance(sampling_freq, tuple) or isinstance(sampling_freq, list):
                     if not np.array_equal(sampling_freq, (exc_fs, resp_fs)):
                         raise ValueError("If sampling_freq is specified as tuple or list, it must match the excitation and response timeseries sampling frequencies.")
-                elif isinstance(sampling_freq, int):
+                elif isinstance(sampling_freq, Real):
                     if sampling_freq != exc_fs:
                         raise ValueError("If sampling_freq is specified, it must match the excitation timeseries sampling frequency.")
 
@@ -204,7 +207,7 @@ class FRF:
                 sampling_freq = (exc_fs, resp_fs)
 
         # sampling_freq info:
-        if isinstance(sampling_freq, int):
+        if isinstance(sampling_freq, Real):
             self.sampling_freq = sampling_freq
             self.exc_sampling_freq = sampling_freq
             self.resp_sampling_freq = sampling_freq
@@ -212,7 +215,7 @@ class FRF:
             if len(sampling_freq) != 2:
                 raise Exception('''If parameter sampling_freq is passed as tuple or list, the length of it must be 2: 
                                 first element is excitation sampling frequency, second element is response sampling frequency''')
-            if isinstance(sampling_freq[0], int) and isinstance(sampling_freq[1], int):
+            if isinstance(sampling_freq[0], Real) and isinstance(sampling_freq[1], Real):
                 self.exc_sampling_freq = sampling_freq[0]
                 self.resp_sampling_freq = sampling_freq[1]
                 # take the lower sampling rate, the signal with higher sampling rate will be downsampled to lower
@@ -221,9 +224,9 @@ class FRF:
                 else:
                     self.sampling_freq = sampling_freq[0]
             else:
-                raise Exception('Both elements of tuple or list must be int type!')
+                raise Exception('Both elements of tuple or list must be numbers!')
         else:
-            raise Exception('Invalid argument type for parameter sampling_freq! int, tuple and list supported')
+            raise Exception('Invalid argument type for parameter sampling_freq! Number, tuple and list supported')
 
         # data info:  
         self._data_available = False
@@ -322,7 +325,7 @@ class FRF:
         
         if not (self.csd_window.split(':')[0] in _WINDOWS):
             raise Exception('wrong csd window type given %s (can be %s)'
-                            % (self.exc_window, _WINDOWS))
+                            % (self.csd_window, _WINDOWS))
 
         if not (self.exc_window.split(':')[0] in _WINDOWS):
             raise Exception('wrong excitation window type given %s (can be %s)'
@@ -331,6 +334,9 @@ class FRF:
         if not (self.resp_window.split(':')[0] in _WINDOWS):
             raise Exception('wrong response window type given %s (can be %s)'
                             % (self.resp_window, _WINDOWS))
+
+        for window_i in (self.csd_window, self.exc_window, self.resp_window):
+            self._check_window_parameter(window_i)
 
         self.total_meas = int(0)  # total number of all measurements
         self.ntimes_meas_added = int(0)  # the number of times we added new measuremenets
@@ -459,7 +465,8 @@ class FRF:
                  overflow_samples=3, 
                  double_impact_limit=1e-3, verbose=0):
         """
-        Checks the data for overflow and double-impacts.
+        Checks the data for overflow and double-impacts. All measurements and DOFs are checked;
+        the number of excitation and response DOFs can differ.
 
         :param exc: Excitation array.
         :param resp: Response array.
@@ -480,29 +487,7 @@ class FRF:
         overflow_resp = self._is_overflow(resp, overflow_samples=overflow_samples, verbose=verbose)
         double_impact = self._is_double_impact(exc, limit=double_impact_limit, verbose=verbose)
 
-        if exc.ndim == 3:
-            for measurement_num in range(exc.shape[0]):
-                for dof_num in range(exc.shape[1]):
-                    if overflow_exc[measurement_num, dof_num] or \
-                        overflow_resp[measurement_num, dof_num] or \
-                        double_impact[measurement_num, dof_num]:
-                        return False
-            return True
-        elif exc.ndim == 2:
-            for measurement_num in range(exc.shape[0]):
-                if overflow_exc[measurement_num] or \
-                    overflow_resp[measurement_num] or \
-                    double_impact[measurement_num]:
-                    return False
-            return True
-        elif exc.ndim == 1:
-            if overflow_exc or overflow_resp or double_impact:
-                return False
-            else:
-                return True
-        else:
-            raise Exception('Incorrect input array shape!')
-
+        return not (np.any(overflow_exc) or np.any(overflow_resp) or np.any(double_impact))
 
     def _parse_sep005_timeseries(self, timeseries, allowed_quantities):
         """
@@ -566,6 +551,23 @@ class FRF:
         if self.resp_window.split(':')[0] != 'none':
             self.resp *= self.resp_window_data
     
+    @staticmethod
+    def _check_window_parameter(window):
+        """
+        Raises a ValueError if the window needs a numeric parameter which is not given.
+
+        :param window: Window type, with the parameter after a colon.
+        :type window: str
+        """
+        name, _, parameter = window.partition(':')
+        if name not in _WINDOWS_WITH_PARAMETER:
+            return
+        try:
+            float(parameter)
+        except ValueError:
+            raise ValueError(f"Window '{name}' needs a numeric parameter, e.g. "
+                             f"'{_WINDOWS_WITH_PARAMETER[name]}', got '{window}'.") from None
+
     def _get_window_sub(self, length, window='none'):
         """
         Returns the window time series and amplitude normalization term.
