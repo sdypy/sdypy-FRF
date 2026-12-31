@@ -131,15 +131,19 @@ def correct_time_delay(fft, w, time_delay):
 
 
 def PSD(x, dt=1):
-    """ Power spectral density
+    """One-sided power spectral density along the last axis.
 
     :param x: time domain data
     :param dt: delta time
     :return: PSD, freq
     """
+    n = np.shape(x)[-1]
     X = np.fft.rfft(x)
-    freq = np.fft.rfftfreq(len(x), d=dt)
-    X = 2 * dt * np.abs(X.conj() * X)/ len(x)
+    freq = np.fft.rfftfreq(n, d=dt)
+    X = dt * np.abs(X.conj() * X) / n
+    # Only double bins with a distinct negative-frequency counterpart.
+    stop = -1 if n % 2 == 0 else None
+    X[..., 1:stop] *= 2
 
     return X, freq
 
