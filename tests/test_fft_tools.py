@@ -3,8 +3,24 @@ Unit test for sdypy/FRF/fft_tools.py
 """
 import pytest
 import numpy as np
+from scipy.signal import periodogram
 
 from sdypy.FRF import fft_tools
+
+
+@pytest.mark.parametrize("x", [
+    np.ones(4),                          # DC
+    np.array([1., -1., 1., -1.]),        # Nyquist
+    np.arange(5.),                       # odd length, last bin has a partner
+    np.arange(12.).reshape(2, 6),        # samples along the last axis
+])
+def test_psd_one_sided_scaling(x):
+    dt = 0.25
+    psd, freq = fft_tools.PSD(x, dt)
+    expected_freq, expected_psd = periodogram(x, fs=1 / dt, detrend=False)
+    np.testing.assert_allclose(freq, expected_freq)
+    np.testing.assert_allclose(psd, expected_psd, atol=1e-14)
+
 
 @pytest.mark.filterwarnings('ignore::RuntimeWarning')
 def test_derivation_integration():
